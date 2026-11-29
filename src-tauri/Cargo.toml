@@ -1,6 +1,6 @@
 [package]
 name = "easy-vial"
-version = "0.1.1"
+version = "1.0.0"
 description = "Run scripts from USB macro pad keys"
 authors = ["mmvergara"]
 edition = "2024"
