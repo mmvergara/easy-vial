@@ -1,6 +1,9 @@
 mod config;
 pub mod daemon;
 mod device;
+mod lighting;
+mod rawhid;
+mod vial;
 
 use config::Config;
 use serde::Serialize;
@@ -19,6 +22,8 @@ struct State {
     device_present: bool,
     access_ok: bool,
     daemon_running: bool,
+    /// Whether the pad's Lighting is on; None when the pad has no Lighting we can control.
+    lighting_on: Option<bool>,
     autostart: bool,
     home: String,
     log_path: String,
@@ -34,6 +39,14 @@ struct Learned {
 fn get_state() -> State {
     let config = Config::load();
     let nodes = device::matching_nodes(&config.device);
+    let hidraw = nodes.first().and_then(|n| rawhid::find(&n.vendor, &n.product));
+    let mut hid = hidraw.as_ref().map(rawhid::open);
+    let lighting_on = match &mut hid {
+        Some(Ok(f)) => lighting::supported(f)
+            .then(|| lighting::get(f).ok().map(|e| lighting::is_on(&e)))
+            .flatten(),
+        _ => None,
+    };
     let mut devices: Vec<String> = device::list_nodes().into_iter().map(|n| n.name).collect();
     devices.dedup();
     State {
@@ -49,13 +62,37 @@ fn get_state() -> State {
             .collect(),
         devices,
         device_present: !nodes.is_empty(),
-        access_ok: !nodes.is_empty() && nodes.iter().all(|n| fs::File::open(&n.path).is_ok()),
+        access_ok: !nodes.is_empty()
+            && nodes.iter().all(|n| fs::File::open(&n.path).is_ok())
+            && !matches!(hid, Some(Err(_))),
         daemon_running: daemon::is_running(),
+        lighting_on,
         autostart: config::autostart_path().exists(),
         home: config::home().to_string_lossy().into(),
         log_path: config::log_path().to_string_lossy().into(),
         config,
     }
+}
+
+/// The pad's physical layout and keymap, or None when it isn't a readable Vial pad.
+#[tauri::command]
+async fn get_layout() -> Option<vial::Layout> {
+    tauri::async_runtime::spawn_blocking(|| {
+        let nodes = device::matching_nodes(&Config::load().device);
+        let node = nodes.first()?;
+        let path = rawhid::find(&node.vendor, &node.product)?;
+        // Another program (such as Vial itself) may be talking to the pad; try again before giving up.
+        (0..3).find_map(|attempt| {
+            if attempt > 0 {
+                std::thread::sleep(std::time::Duration::from_millis(200));
+            }
+            let mut pad = rawhid::open(&path).ok()?;
+            vial::read(&mut pad).ok()
+        })
+    })
+    .await
+    .ok()
+    .flatten()
 }
 
 #[tauri::command]
@@ -123,6 +160,28 @@ fn daemon_restart() -> Result<(), String> {
     daemon::start()
 }
 
+/// Turns the pad's Lighting on or off, saving it on the pad.
+#[tauri::command]
+fn set_lighting(on: bool) -> Result<(), String> {
+    let mut config = Config::load();
+    let nodes = device::matching_nodes(&config.device);
+    let node = nodes.first().ok_or("Device not found, is it plugged in?")?;
+    let path = rawhid::find(&node.vendor, &node.product).ok_or("This pad has no Lighting")?;
+    let mut file = rawhid::open(&path).map_err(|e| e.to_string())?;
+    let current = lighting::get(&mut file)?;
+    if on {
+        let effect = config.lighting.unwrap_or_else(|| lighting::fallback(current));
+        lighting::set(&mut file, effect)
+    } else {
+        // The pad forgets its effect once "off" is saved, so remember it here.
+        if lighting::is_on(&current) {
+            config.lighting = Some(current);
+            config.save().map_err(|e| e.to_string())?;
+        }
+        lighting::set(&mut file, lighting::off(current))
+    }
+}
+
 #[tauri::command]
 fn set_autostart(enabled: bool) -> Result<(), String> {
     let path = config::autostart_path();
@@ -136,7 +195,7 @@ fn set_autostart(enabled: bool) -> Result<(), String> {
     let entry = format!(
         "[Desktop Entry]\n\
          Type=Application\n\
-         Name=easy-vial daemon\n\
+         Name=Easy Vial daemon\n\
          Comment=Runs scripts from macro pad keys\n\
          Exec=\"{}\" --daemon\n\
          NoDisplay=true\n\
@@ -147,17 +206,21 @@ fn set_autostart(enabled: bool) -> Result<(), String> {
     fs::write(path, entry).map_err(|e| e.to_string())
 }
 
-/// Installs a udev rule (via a pkexec password prompt) so the pad is readable without sudo.
+/// Installs udev rules (via a pkexec password prompt) so the pad and its Lighting are usable without sudo.
 #[tauri::command]
 fn grant_access() -> Result<(), String> {
     let nodes = device::matching_nodes(&Config::load().device);
     let node = nodes.first().ok_or("Device not found, is it plugged in?")?;
-    let rule = format!(
-        "SUBSYSTEM==\"input\", ATTRS{{idVendor}}==\"{}\", ATTRS{{idProduct}}==\"{}\", MODE=\"0660\", TAG+=\"uaccess\"",
-        node.vendor, node.product
-    );
+    let rule = |subsystem: &str| {
+        format!(
+            "SUBSYSTEM==\"{subsystem}\", ATTRS{{idVendor}}==\"{}\", ATTRS{{idProduct}}==\"{}\", MODE=\"0660\", TAG+=\"uaccess\"",
+            node.vendor, node.product
+        )
+    };
     let script = format!(
-        "echo '{rule}' > /etc/udev/rules.d/70-easy-vial.rules && udevadm control --reload && udevadm trigger --subsystem-match=input"
+        "printf '%s\\n' '{}' '{}' > /etc/udev/rules.d/70-easy-vial.rules && udevadm control --reload && udevadm trigger --subsystem-match=input --subsystem-match=hidraw",
+        rule("input"),
+        rule("hidraw")
     );
     let status = Command::new("pkexec")
         .args(["sh", "-c", &script])
@@ -172,11 +235,20 @@ fn grant_access() -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Dev builds only: a local socket that lets AI agents screenshot and drive the window.
+    #[cfg(all(debug_assertions, feature = "mcp"))]
+    let builder = builder.plugin(tauri_plugin_mcp::init_with_config(
+        tauri_plugin_mcp::PluginConfig::new("easy-vial".to_string())
+            .start_socket_server(true)
+            .socket_path("/tmp/easy-vial-mcp.sock".into()),
+    ));
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .invoke_handler(tauri::generate_handler![
             get_state,
+            get_layout,
             save_config,
             learn_key,
             test_script,
@@ -186,6 +258,7 @@ pub fn run() {
             daemon_stop,
             daemon_restart,
             set_autostart,
+            set_lighting,
             grant_access
         ])
         .run(tauri::generate_context!())

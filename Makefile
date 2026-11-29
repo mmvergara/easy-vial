@@ -1,4 +1,4 @@
-.PHONY: install dev bundle build build-noinstall deb-install release
+.PHONY: install dev dev-mcp bundle build build-noinstall deb-install release
 
 DEB_DIR := src-tauri/target/release/bundle/deb
 VER = $$(node -p "require('./package.json').version")
@@ -19,6 +19,12 @@ dev:
 	  pgrep -xf $(GUI_PATTERN) >/dev/null && pkill -9 -xf $(GUI_PATTERN); \
 	fi; true
 	pnpm tauri dev
+
+# Like dev, plus a socket at /tmp/easy-vial-mcp.sock that AI agents can drive through
+# tauri-plugin-mcp-server (see .mcp.json). Needs: sudo apt install libpipewire-0.3-dev libclang-dev
+dev-mcp:
+	@pkill -xf $(GUI_PATTERN) 2>/dev/null; true
+	VITE_MCP=1 pnpm tauri dev --features mcp --config src-tauri/tauri.mcp.conf.json
 
 # Bump version + tauri build
 bundle:
