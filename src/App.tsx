@@ -1,21 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { open } from "@tauri-apps/plugin-dialog"
-import { Play, ScanSearch, Square } from "lucide-react"
+import { ClipboardCopy, FileInput, Play, ScanSearch, Square } from "lucide-react"
 import { toast, type ExternalToast } from "sonner"
 
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Label } from "@/components/ui/label"
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select"
 import { Switch } from "@/components/ui/switch"
 import { Toaster } from "@/components/ui/sonner"
 import { ChmodDialog } from "@/chmod-dialog"
+import { ImportDialog } from "@/import-dialog"
 import { KeyPanel } from "@/key-panel"
-import { basename, call, dirname, keyLabel, type Layout, type Learned, type Slot, type State } from "@/lib/api"
+import { basename, call, copyText, dirname, keyLabel, type Layout, type Config, type Learned, type Slot, type State } from "@/lib/api"
 import { KeyList, PadLayout, type Cap } from "@/pad-view"
 import { cn } from "@/lib/utils"
 import logoMark from "../assets/logo-mark-dark.svg"
+
+/** Fades out the loading screen from index.html once the first state read is done (or failed). */
+function hideSplash() {
+  const splash = document.getElementById("splash")
+  if (!splash || splash.classList.contains("gone")) return
+  splash.classList.add("gone")
+  setTimeout(() => splash.remove(), 200)
+}
 
 export function App() {
   const [state, setState] = useState<State | null>(null)
@@ -25,12 +32,14 @@ export function App() {
   const [learning, setLearning] = useState(false)
   // Script path waiting on the "make it executable?" answer.
   const [chmodPath, setChmodPath] = useState<string | null>(null)
+  const [importing, setImporting] = useState(false)
   const learningRef = useRef(learning)
   learningRef.current = learning
 
   const refresh = useCallback(async () => {
     const next = await call<State>("get_state")
     if (next) setState(next)
+    hideSplash()
   }, [])
 
   useEffect(() => {
@@ -170,6 +179,20 @@ export function App() {
     await refresh()
   }
 
+  const exportConfig = async () => {
+    if (await copyText(JSON.stringify(state.config, null, 2))) toast.success("Config copied to the clipboard")
+  }
+
+  /** Replaces the whole Config, keeping the old one for Undo. */
+  const importConfig = async (config: Config) => {
+    const previous = state.config
+    setSelected(null)
+    await save(config, "Config imported", {
+      duration: 10000,
+      action: { label: "Undo", onClick: () => void save(previous, "Previous config restored") },
+    })
+  }
+
   const toggleDaemon = async () => {
     const running = state.daemon_running
     if ((await call(running ? "daemon_stop" : "daemon_start")) !== undefined) {
@@ -202,32 +225,40 @@ export function App() {
     ? state.devices
     : [state.config.device, ...state.devices]
 
+  const assigned = usable.filter((c) => slotFor(c.code).slot?.script).length
+
   return (
-    <div className="flex h-full flex-col select-none">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 px-4 py-2.5">
+    <div className="flex h-full flex-col overflow-y-auto select-none md:overflow-hidden">
+      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
         <img src={logoMark} alt="" className="size-7 shrink-0" />
         <h1 className="font-heading text-[17px] whitespace-nowrap">Easy Vial</h1>
-        <Badge variant={state.daemon_running ? "default" : "secondary"} className="ml-1">
-          {state.daemon_running ? "Daemon running" : "Daemon stopped"}
-        </Badge>
 
-        <div className="ml-auto flex items-center gap-3">
+        <div className="ml-auto flex flex-wrap items-center gap-x-4 gap-y-2">
           <Label className="text-xs font-normal whitespace-nowrap text-muted-foreground">
             <Switch size="sm" checked={state.autostart} onCheckedChange={setAutostart} />
             Start on login
           </Label>
-          <Button size="sm" variant={state.daemon_running ? "secondary" : "default"} onClick={toggleDaemon}>
-            {state.daemon_running ? <Square /> : <Play />}
-            {state.daemon_running ? "Stop daemon" : "Start daemon"}
-          </Button>
+          <div className="flex items-center gap-2.5 rounded-lg bg-popover py-1 pr-1 pl-3">
+            <span
+              aria-hidden
+              className={cn("size-2 shrink-0 rounded-full", state.daemon_running ? "bg-success" : "bg-muted-foreground")}
+            />
+            <span className="text-[13px] font-semibold whitespace-nowrap">
+              {state.daemon_running ? "Daemon running" : "Daemon stopped"}
+            </span>
+            <Button size="sm" variant={state.daemon_running ? "secondary" : "default"} onClick={toggleDaemon}>
+              {state.daemon_running ? <Square /> : <Play />}
+              {state.daemon_running ? "Stop" : "Start"}
+            </Button>
+          </div>
         </div>
       </header>
 
-      <main className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        <Card>
-          <CardHeader className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
+      <main className="mx-2 flex shrink-0 flex-col overflow-hidden rounded-2xl bg-card shadow-md md:min-h-0 md:flex-1 md:shrink md:flex-row">
+        <section className="flex min-w-0 flex-1 flex-col gap-6 p-5 md:overflow-y-auto">
+          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
             <div className="flex min-w-0 flex-col gap-1">
-              <CardTitle className="flex items-center gap-2 whitespace-nowrap">
+              <h2 className="flex items-center gap-2 font-heading text-lg leading-snug whitespace-nowrap">
                 Macro pad
                 <span
                   role="img"
@@ -235,103 +266,122 @@ export function App() {
                   title={padReady ? "Connected" : "Not connected"}
                   className={cn("size-2.5 shrink-0 rounded-full", padReady ? "bg-success" : "bg-destructive")}
                 />
-              </CardTitle>
-              {!padReady && (
-                <CardDescription className="flex items-center gap-2">
+              </h2>
+              {padReady ? (
+                usable.length > 0 && (
+                  <p className="text-sm text-muted-foreground">
+                    {assigned} of {usable.length} keys have a script
+                  </p>
+                )
+              ) : (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
                   {!state.device_present ? "Not found, plug it in" : "No access to the device."}
                   {state.device_present && (
                     <Button variant="link" size="xs" className="h-auto px-0" onClick={grantAccess}>
                       Grant access
                     </Button>
                   )}
-                </CardDescription>
+                </p>
               )}
             </div>
-            <CardAction className="flex flex-wrap items-center gap-3">
-              {hasKnobs && (
-                <Label className="text-xs font-normal whitespace-nowrap text-muted-foreground" title="Hide them if your pad has none">
-                  <Switch size="sm" checked={state.config.show_knobs} onCheckedChange={setShowKnobs} />
-                  Knobs
-                </Label>
-              )}
-              {state.lighting_on !== null && (
-                <Label className="text-xs font-normal whitespace-nowrap text-muted-foreground">
-                  <Switch size="sm" checked={state.lighting_on} onCheckedChange={setLighting} />
-                  Lighting
-                </Label>
-              )}
-              <NativeSelect
-                size="sm"
-                title="Input device to listen on"
-                value={state.config.device}
-                onChange={(e) => save({ ...state.config, device: e.target.value }, `Listening on ${e.target.value}`)}
-                className="min-w-0 max-w-64"
-              >
-                {devices.map((n) => (
-                  <NativeSelectOption key={n} value={n}>
-                    {n}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-            </CardAction>
-          </CardHeader>
+            <NativeSelect
+              size="sm"
+              title="Input device to listen on"
+              value={state.config.device}
+              onChange={(e) => save({ ...state.config, device: e.target.value }, `Listening on ${e.target.value}`)}
+              className="min-w-0 max-w-64"
+            >
+              {devices.map((n) => (
+                <NativeSelectOption key={n} value={n}>
+                  {n}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </div>
 
-          <CardContent className="flex flex-col gap-6 md:flex-row">
-            <div className="flex min-w-0 flex-1 flex-col gap-4">
-              {layout === undefined ? (
-                <p className="py-8 text-center text-sm text-muted-foreground">Reading the pad…</p>
-              ) : layout ? (
-                <PadLayout caps={layoutCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} />
-              ) : (
-                <KeyList caps={learnedCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} onAdd={addKey} />
-              )}
-              {strayCaps.length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <div className="text-xs text-muted-foreground">Scripts on keys the pad no longer sends</div>
-                  <KeyList caps={strayCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} />
-                </div>
-              )}
+          <div className="flex flex-1 flex-col items-center justify-center gap-5">
+            {layout === undefined ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">Reading the pad…</p>
+            ) : layout ? (
+              <PadLayout caps={layoutCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} />
+            ) : (
+              <KeyList caps={learnedCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} onAdd={addKey} />
+            )}
+            {(hasKnobs || state.lighting_on !== null) && (
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+                {hasKnobs && (
+                  <Label className="text-xs font-normal whitespace-nowrap text-muted-foreground" title="Hide them if your pad has none">
+                    <Switch size="sm" checked={state.config.show_knobs} onCheckedChange={setShowKnobs} />
+                    Knobs
+                  </Label>
+                )}
+                {state.lighting_on !== null && (
+                  <Label className="text-xs font-normal whitespace-nowrap text-muted-foreground">
+                    <Switch size="sm" checked={state.lighting_on} onCheckedChange={setLighting} />
+                    Lighting
+                  </Label>
+                )}
+              </div>
+            )}
+          </div>
+
+          {strayCaps.length > 0 && (
+            <div className="flex flex-col gap-2">
+              <div className="text-center text-xs text-muted-foreground">Scripts on keys the pad no longer sends</div>
+              <KeyList caps={strayCaps} slotFor={slotFor} selected={selected} disabled={learning} onSelect={setSelected} />
             </div>
+          )}
+        </section>
 
-            <div className="flex flex-col gap-3 border-t border-border pt-5 md:w-72 md:shrink-0 md:border-t-0 md:border-l md:pt-0 md:pl-6">
-              {layout && (
-                <Button size="sm" variant="secondary" className="w-full" disabled={learning} onClick={findKey}>
-                  <ScanSearch />
-                  Find a key by pressing it
-                </Button>
-              )}
-              <KeyPanel
-                cap={cap}
-                {...slotFor(cap?.code ?? null)}
-                sharedWith={cap?.key && cap.code !== null ? layoutCaps.filter((c) => c.code === cap.code).length - 1 : 0}
-                busy={learning}
-                assigned={usable.filter((c) => slotFor(c.code).slot?.script).length}
-                total={usable.length}
-                onPickScript={() => cap && pickScript(cap)}
-                onTest={() => {
-                  const script = slotFor(cap?.code ?? null).slot?.script
-                  if (script) void test(script)
-                }}
-                onClear={() => cap && clear(cap)}
-                onFixExecutable={() => {
-                  const script = slotFor(cap?.code ?? null).slot?.script
-                  if (script) setChmodPath(script)
-                }}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        <p className="mt-3 text-xs text-muted-foreground">
-          Changes save automatically. Daemon log at <span className="font-mono select-text">{state.log_path}</span>.
-        </p>
+        <aside className="flex shrink-0 flex-col gap-4 border-t border-border bg-popover p-5 md:w-80 md:overflow-y-auto md:border-t-0 md:border-l">
+          {layout && (
+            <Button size="sm" variant="secondary" className="w-full" disabled={learning} onClick={findKey}>
+              <ScanSearch />
+              Find a key by pressing it
+            </Button>
+          )}
+          <KeyPanel
+            cap={cap}
+            {...slotFor(cap?.code ?? null)}
+            sharedWith={cap?.key && cap.code !== null ? layoutCaps.filter((c) => c.code === cap.code).length - 1 : 0}
+            busy={learning}
+            onPickScript={() => cap && pickScript(cap)}
+            onTest={() => {
+              const script = slotFor(cap?.code ?? null).slot?.script
+              if (script) void test(script)
+            }}
+            onClear={() => cap && clear(cap)}
+            onFixExecutable={() => {
+              const script = slotFor(cap?.code ?? null).slot?.script
+              if (script) setChmodPath(script)
+            }}
+          />
+        </aside>
       </main>
+
+      <footer className="flex shrink-0 flex-wrap items-center gap-x-1 gap-y-1 px-4 py-1.5 text-xs text-muted-foreground">
+        <span>Changes save automatically.</span>
+        <span className="min-w-0 truncate">
+          Daemon log at <span className="font-mono select-text">{state.log_path}</span>
+        </span>
+        <div className="ml-auto flex items-center gap-1">
+          <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={exportConfig}>
+            <ClipboardCopy />
+            Copy config
+          </Button>
+          <Button size="xs" variant="ghost" className="text-muted-foreground" onClick={() => setImporting(true)}>
+            <FileInput />
+            Import…
+          </Button>
+        </div>
+      </footer>
 
       <ChmodDialog
         path={chmodPath}
         onOpenChange={(o) => !o && setChmodPath(null)}
         onConfirm={() => chmodPath && makeExecutable(chmodPath)}
       />
+      <ImportDialog open={importing} onOpenChange={setImporting} onImport={importConfig} />
       <Toaster position="bottom-center" />
     </div>
   )

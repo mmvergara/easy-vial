@@ -1,0 +1,14 @@
+# Easy Vial
+
+> Free, open source Linux desktop app that maps each key of a USB macro pad to a bash script. It draws the pad's real layout from Vial firmware (or lists keys for QMK and generic pads) and runs the chosen script from a background daemon on every key press.
+
+- Platform: Linux (x86_64 .deb and AppImage). Works on Wayland and X11 because it reads the pad through evdev.
+- License: MIT
+- Not a key remapper, macro recorder or full Stream Deck replacement: it launches scripts.
+
+## Links
+
+- [README](https://github.com/mmvergara/easy-vial#readme): install, quick start, export and import, limitations, FAQ
+- [Releases](https://github.com/mmvergara/easy-vial/releases/latest): .deb and AppImage downloads
+- [Glossary](https://github.com/mmvergara/easy-vial/blob/main/GLOSSARY.md): terms used by the app (Pad, Slot, Layout, Daemon, Config)
+- [Source code](https://github.com/mmvergara/easy-vial)

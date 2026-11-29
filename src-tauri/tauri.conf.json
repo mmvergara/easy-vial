@@ -14,12 +14,12 @@
     "windows": [
       {
         "title": "Easy Vial",
-        "width": 960,
-        "height": 760,
+        "width": 1280,
+        "height": 720,
         "minWidth": 420,
         "minHeight": 480,
         "theme": "Dark",
-        "backgroundColor": "#0a1311"
+        "backgroundColor": "#1e1f22"
       }
     ],
     "security": {

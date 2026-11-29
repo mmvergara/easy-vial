@@ -145,6 +145,10 @@
   body {
     -webkit-font-smoothing: antialiased;
   }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--background) transparent;
+  }
   /* Display headings: Poppins bold, slight negative tracking, brightest text */
   .font-heading {
     font-weight: 700;

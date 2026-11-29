@@ -14,7 +14,7 @@ export type Cap = {
 }
 
 /** Pixels per key unit; the pad layout shrinks below this to fit its space. */
-const UNIT = 76
+const UNIT = 88
 const MIN_UNIT = 44
 const GAP = 6
 /** Learned keys have no layout to fit, so they get wide caps that show script names whole. */
@@ -134,7 +134,7 @@ export function PadLayout(props: ViewProps) {
 export function KeyList({ onAdd, ...props }: ViewProps & { onAdd?: () => void }) {
   const size = LIST_CAP
   return (
-    <div className="flex flex-wrap gap-1.5">
+    <div className="flex flex-wrap justify-center gap-1.5">
       {props.caps.map((cap) => (
         <Keycap key={cap.id} {...capProps(cap, props.caps, props)} style={size} />
       ))}

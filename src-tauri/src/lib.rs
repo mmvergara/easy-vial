@@ -1,6 +1,7 @@
 mod config;
 pub mod daemon;
 mod device;
+mod import;
 mod lighting;
 mod rawhid;
 mod vial;
@@ -129,6 +130,12 @@ async fn learn_key() -> Result<Option<Learned>, String> {
     }))
 }
 
+/// Checks pasted Config text without saving it; Import then saves the returned Config.
+#[tauri::command]
+fn check_import(text: String) -> import::Checked {
+    import::check(&text)
+}
+
 #[tauri::command]
 fn test_script(path: String) -> Result<(), String> {
     daemon::run_script(&path)
@@ -250,6 +257,7 @@ pub fn run() {
             get_state,
             get_layout,
             save_config,
+            check_import,
             learn_key,
             test_script,
             is_executable,

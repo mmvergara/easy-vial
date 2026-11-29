@@ -11,3 +11,9 @@
 **Learn**: Adding a key by pressing it on the Pad, for pads whose Layout can't be read. Pressing a key also finds it on a drawn Layout. _Avoid_: record, bind.
 
 **Lighting**: The Pad's built-in LEDs, controlled through its firmware. Turning Lighting off is saved on the Pad itself, so it stays off after unplugging or on another computer. _Avoid_: RGB, backlight, LEDs.
+
+**Config**: Everything Easy Vial remembers: which Pad to use, every Slot, and the Pad's display and Lighting settings. It saves automatically. _Avoid_: profile, preset, backup, settings.
+
+**Export**: Copying the whole Config as text, to keep or move to another computer. _Avoid_: backup, save.
+
+**Import**: Replacing the whole Config with one pasted in, after checking it and its scripts. It never merges with the current Config. _Avoid_: restore, load, merge.

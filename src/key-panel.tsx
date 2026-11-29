@@ -1,6 +1,7 @@
 import { FileCode, MousePointerClick, Play, TriangleAlert, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { cn } from "@/lib/utils"
 import { basename, dirname, keyLabel, type Slot } from "@/lib/api"
 import type { Cap } from "@/pad-view"
 
@@ -18,8 +19,6 @@ export function KeyPanel({
   executable,
   sharedWith,
   busy,
-  assigned,
-  total,
   onPickScript,
   onTest,
   onClear,
@@ -31,9 +30,6 @@ export function KeyPanel({
   /** How many other keys on the pad send the same key code. */
   sharedWith: number
   busy: boolean
-  /** Keys on the pad that have a script, out of `total` usable keys; shown while nothing is selected. */
-  assigned: number
-  total: number
   onPickScript: () => void
   onTest: () => void
   onClear: () => void
@@ -41,15 +37,10 @@ export function KeyPanel({
 }) {
   if (!cap) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border p-6 text-center">
+      <div className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border px-6 py-12 text-center">
         <MousePointerClick className="size-7 text-muted-foreground" />
         <div className="font-heading text-base">Pick a key</div>
-        <p className="text-sm text-muted-foreground">Click a key on the left to choose the script it runs.</p>
-        {total > 0 && (
-          <div className="mt-1 rounded-full bg-field px-2.5 py-1 text-xs font-semibold">
-            {assigned} of {total} keys have a script
-          </div>
-        )}
+        <p className="max-w-56 text-sm text-muted-foreground">Click a key on the pad to choose the script it runs.</p>
       </div>
     )
   }
@@ -82,7 +73,14 @@ export function KeyPanel({
     <div className="flex flex-col gap-4">
       {header}
 
-      <div className={`rounded-lg border-l-4 bg-background p-3 ${script ? (executable ? "border-primary" : "border-warning") : "border-secondary"}`}>
+      <div className="flex items-start gap-3 rounded-lg bg-background p-3">
+        <FileCode
+          className={cn(
+            "mt-0.5 size-4 shrink-0",
+            script ? (executable ? "text-success" : "text-warning") : "text-muted-foreground",
+          )}
+        />
+        <div className="min-w-0 flex-1">
         {script ? (
           <>
             <div className="truncate text-sm font-medium" title={script}>
@@ -96,9 +94,9 @@ export function KeyPanel({
                 type="button"
                 disabled={busy}
                 onClick={onFixExecutable}
-                className="mt-1 flex items-center gap-1 text-xs text-warning hover:underline disabled:opacity-50"
+                className="mt-1.5 flex items-start gap-1 text-left text-xs text-warning hover:underline disabled:opacity-50"
               >
-                <TriangleAlert className="size-3" />
+                <TriangleAlert className="mt-0.5 size-3 shrink-0" />
                 Not executable, runs with bash. Make it executable?
               </button>
             )}
@@ -106,6 +104,7 @@ export function KeyPanel({
         ) : (
           <div className="text-sm text-muted-foreground">No script</div>
         )}
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">

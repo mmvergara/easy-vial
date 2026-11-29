@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mmvergara.github.io/easy-vial/sitemap.xml

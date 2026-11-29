@@ -68,3 +68,23 @@ export function keyLabel(name: string | null): string {
   if (key.startsWith("KP")) return `Num ${key.slice(2).toLowerCase()}`
   return key.length > 1 ? key[0] + key.slice(1).toLowerCase() : key
 }
+
+/** Copies text to the clipboard; on failure shows a toast and resolves to false. */
+export async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    // Some webviews refuse the async clipboard API; the older copy command still works there.
+    const area = document.createElement("textarea")
+    area.value = text
+    area.style.position = "fixed"
+    area.style.opacity = "0"
+    document.body.append(area)
+    area.select()
+    const ok = document.execCommand("copy")
+    area.remove()
+    if (!ok) toast.error("Couldn't copy to the clipboard")
+    return ok
+  }
+}
