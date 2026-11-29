@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Easy Vial Docs: Scripts, Import Checks, Troubleshooting</title>
+<meta name="description" content="How to install Easy Vial, write bash scripts for macro pad keys, export and import settings, read the import checks, troubleshoot the daemon and uninstall.">
+<link rel="canonical" href="https://mmvergara.github.io/easy-vial/docs/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#1e1f22">
+<meta name="color-scheme" content="dark">
+
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Easy Vial">
+<meta property="og:title" content="Easy Vial Docs: Scripts, Import Checks, Troubleshooting">
+<meta property="og:description" content="Install Easy Vial, write scripts for macro pad keys, export and import settings, and fix common problems.">
+<meta property="og:url" content="https://mmvergara.github.io/easy-vial/docs/">
+<meta property="og:image" content="https://mmvergara.github.io/easy-vial/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Easy Vial: a 3 by 3 macro pad where each key is labeled with the bash script it runs">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Easy Vial Docs">
+<meta name="twitter:description" content="Install Easy Vial, write scripts for macro pad keys, export and import settings, and fix common problems.">
+<meta name="twitter:image" content="https://mmvergara.github.io/easy-vial/og.png">
+
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preload" href="../fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../fonts/noto-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../style.css">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "TechArticle",
+      "@id": "https://mmvergara.github.io/easy-vial/docs/#article",
+      "headline": "Easy Vial documentation",
+      "description": "How to install Easy Vial, write bash scripts for macro pad keys, export and import settings, troubleshoot the daemon and uninstall.",
+      "url": "https://mmvergara.github.io/easy-vial/docs/",
+      "inLanguage": "en",
+      "image": "https://mmvergara.github.io/easy-vial/og.png",
+      "dateModified": "2026-11-29",
+      "proficiencyLevel": "Beginner",
+      "about": { "@id": "https://mmvergara.github.io/easy-vial/#app" },
+      "author": { "@type": "Person", "@id": "https://github.com/mmvergara#person", "name": "mmvergara", "url": "https://github.com/mmvergara" },
+      "isPartOf": { "@id": "https://mmvergara.github.io/easy-vial/#website" }
+    },
+    {
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        { "@type": "ListItem", "position": 1, "name": "Easy Vial", "item": "https://mmvergara.github.io/easy-vial/" },
+        { "@type": "ListItem", "position": 2, "name": "Docs", "item": "https://mmvergara.github.io/easy-vial/docs/" }
+      ]
+    }
+  ]
+}
+</script>
+
+<style>
+.docs{display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px;padding-top:48px;padding-bottom:96px}
+.toc{position:sticky;top:84px;align-self:start;font-size:15px}
+.toc p{color:var(--faint);font-size:13px;text-transform:uppercase;letter-spacing:.06em;font-weight:600;margin-bottom:10px}
+.toc ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.toc a{display:block;color:var(--muted);text-decoration:none;padding:5px 10px;border-radius:7px}
+.toc a:hover{background:var(--surface);color:var(--text)}
+.prose{max-width:760px}
+.prose h1{font-size:clamp(32px,4vw,44px);margin-bottom:14px}
+.prose .intro{color:var(--muted);font-size:18px;margin-bottom:12px}
+.prose h2{font-size:28px;margin:64px 0 16px;scroll-margin-top:84px}
+.prose h3{font-size:18px;margin:32px 0 10px;scroll-margin-top:84px}
+.prose p,.prose li{color:#dbdee1}
+.prose p+p{margin-top:12px}
+.prose ul,.prose ol{padding-left:22px;margin:12px 0;display:grid;gap:6px}
+.prose pre{background:#111214;border-radius:12px;padding:16px 18px;overflow-x:auto;margin:16px 0;box-shadow:0 0 0 1px var(--line);line-height:1.6;color:#dbdee1}
+.prose .c{color:var(--faint)}
+.table{overflow-x:auto;margin:16px 0;border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.prose table{border-collapse:collapse;width:100%;font-size:15px}
+.prose th,.prose td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.prose th{background:var(--surface);font-weight:600;color:var(--text)}
+.prose tr:last-child td{border-bottom:0}
+.prose td{color:var(--muted)}
+.note{background:var(--surface);border-left:3px solid var(--green-hi);border-radius:8px;padding:14px 18px;margin:16px 0;color:var(--muted)}
+.crumbs{font-size:14px;color:var(--faint);margin-bottom:18px}
+.crumbs a{color:var(--muted);text-decoration:none}
+.crumbs a:hover{color:var(--text)}
+@media (max-width:900px){.docs{grid-template-columns:minmax(0,1fr);gap:24px}.toc{position:static}.toc ol{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/logo.svg" alt="" width="28" height="28">Easy Vial</a>
+    <nav aria-label="Main">
+      <a class="gh" href="./">Docs</a>
+      <a href="../#install">Install</a>
+      <a class="gh" href="https://github.com/mmvergara/easy-vial">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap docs">
+  <nav class="toc" aria-label="On this page">
+    <p>On this page</p>
+    <ol>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#quick-start">Quick start</a></li>
+      <li><a href="#writing-scripts">Writing scripts</a></li>
+      <li><a href="#export-and-import">Export and import</a></li>
+      <li><a href="#config-file">Config file</a></li>
+      <li><a href="#troubleshooting">Troubleshooting</a></li>
+      <li><a href="#limitations">Limitations</a></li>
+      <li><a href="#files">Files</a></li>
+      <li><a href="#uninstall">Uninstall</a></li>
+    </ol>
+  </nav>
+
+  <main id="main" class="prose">
+    <p class="crumbs"><a href="../">Easy Vial</a> / Docs</p>
+    <h1>Easy Vial docs</h1>
+    <p class="intro">Everything you need to map macro pad keys to bash scripts on Linux: setup, writing scripts, moving your settings, and fixing what goes wrong.</p>
+
+    <h2 id="install">Install</h2>
+    <p>Download the latest <code>.deb</code> or AppImage from <a href="https://github.com/mmvergara/easy-vial/releases/latest">GitHub Releases</a>. Builds are x86_64 and made on Ubuntu 22.04, so they run on most distros from then on.</p>
+<pre><code><span class="c"># Debian, Ubuntu, Pop!_OS, Mint</span>
+sudo apt install ./easy-vial_*_amd64.deb
+
+<span class="c"># Any other distro</span>
+chmod +x easy-vial_*_amd64.AppImage
+./easy-vial_*_amd64.AppImage</code></pre>
+    <p>For other architectures, <a href="https://github.com/mmvergara/easy-vial#development">build from source</a>.</p>
+
+    <h2 id="quick-start">Quick start</h2>
+    <ol>
+      <li><b>Plug in your pad</b> and open Easy Vial. Pick it from the device list.</li>
+      <li><b>Grant access</b> if the pad shows "No access". One password prompt installs a udev rule, so you never run the app with <code>sudo</code>.</li>
+      <li><b>Pick a key.</b> Click it on the drawn pad, or use <b>Find a key by pressing it</b>. On pads without Vial firmware, click <b>Add key</b> and press it.</li>
+      <li><b>Choose script</b>, pick a file, then hit <b>Test</b>.</li>
+      <li><b>Start</b> the daemon in the top right and turn on <b>Start on login</b>.</li>
+    </ol>
+    <p>Changes save automatically and the daemon picks them up within half a second.</p>
+
+    <h2 id="writing-scripts">Writing scripts</h2>
+    <p>Any file works, but a script behaves best when it has a <code>#!</code> line and is executable:</p>
+<pre><code>#!/usr/bin/env bash
+<span class="c"># mute-mic.sh: toggle the microphone and show a notification</span>
+wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
+notify-send "Mic toggled"</code></pre>
+<pre><code>chmod +x ~/scripts/mute-mic.sh</code></pre>
+    <h3>How a script runs</h3>
+    <ul>
+      <li>Executable scripts run directly, so their <code>#!</code> line picks the interpreter (bash, Python, anything).</li>
+      <li>Scripts that aren't executable run with <code>bash</code>. Executable scripts with no <code>#!</code> line run with <code>sh</code>.</li>
+      <li>They start in your home folder, detached from the daemon, with no input. A long-running script doesn't block the next key press.</li>
+      <li>Output and errors go to the daemon log, <code>~/.cache/easy-vial/daemon.log</code>.</li>
+      <li>They get the daemon's environment. When the daemon is started from the window or Start on login, that's your desktop session, so tools like <code>notify-send</code> work.</li>
+    </ul>
+    <h3>Tips</h3>
+    <ul>
+      <li>Use full paths. Scripts don't see your shell's aliases or <code>.bashrc</code>.</li>
+      <li>Need a terminal? Open one from the script, for example <code>gnome-terminal -- htop</code>.</li>
+      <li>Hit <b>Test</b> in the window to run a script exactly the way the daemon does.</li>
+    </ul>
+
+    <h2 id="export-and-import">Export and import</h2>
+    <p>Your settings (the pad, every key-to-script mapping, and pad settings) form one Config. Export it to back it up or to move it to another computer.</p>
+    <ul>
+      <li><b>Export:</b> click <b>Copy config</b> in the bottom right. The Config is copied to your clipboard as JSON.</li>
+      <li><b>Import:</b> click <b>Import…</b>, paste the JSON, read the report, then click <b>Import</b>. It replaces your current Config instead of merging with it, and you can <b>Undo</b> right after.</li>
+    </ul>
+    <h3 id="import-checks">What the import checks</h3>
+    <p>Before anything changes, Easy Vial checks the Config and every script in it, and says how to fix each problem:</p>
+    <div class="table"><table>
+      <thead><tr><th>Problem</th><th>What happens</th><th>How to fix it</th></tr></thead>
+      <tbody>
+        <tr><td>Not valid JSON, or not a Config</td><td>Can't import</td><td>Paste the whole text from Copy config</td></tr>
+        <tr><td>A key with no key code</td><td>Can't import</td><td>Add its <code>code</code>, or remove the entry</td></tr>
+        <tr><td>Script doesn't exist</td><td>Won't run</td><td>Create it, or fix the path. Another computer often has a different <code>/home/&lt;name&gt;</code></td></tr>
+        <tr><td>Not a full path, or a folder</td><td>Won't run</td><td>Use a full path to a file, starting with <code>/</code></td></tr>
+        <tr><td>Script isn't readable</td><td>Won't run</td><td><code>chmod u+r &lt;script&gt;</code></td></tr>
+        <tr><td>Script isn't executable</td><td>Runs with <code>bash</code></td><td><code>chmod +x &lt;script&gt;</code>, or click <b>Make executable</b></td></tr>
+        <tr><td>No <code>#!</code> line</td><td>Runs with <code>sh</code></td><td>Add <code>#!/usr/bin/env bash</code> as the first line</td></tr>
+        <tr><td>A key listed twice</td><td>The first one wins</td><td>Remove the extra entry</td></tr>
+        <tr><td>Pad isn't plugged in</td><td>Daemon waits for it</td><td>Plug it in, or pick your pad from the device list</td></tr>
+      </tbody>
+    </table></div>
+    <p>Paths starting with <code>~/</code> are expanded to your home folder. Script problems don't block Import, so you can import first, fix the scripts, then click <b>Check again</b>.</p>
+
+    <h2 id="config-file">Config file</h2>
+    <p>The Config lives at <code>~/.config/easy-vial/config.json</code> and is the same JSON that Copy config gives you. You can edit it by hand; the daemon reloads it on save.</p>
+<pre><code>{
+  "device": "Pabile P9v2 Macro Pad",
+  "slots": [
+    { "code": 183, "script": "/home/you/scripts/mute-mic.sh" },
+    { "code": 184, "script": "/home/you/scripts/screenshot.sh" }
+  ],
+  "lighting": null,
+  "show_knobs": true
+}</code></pre>
+    <div class="table"><table>
+      <thead><tr><th>Field</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><code>device</code></td><td>Name of the pad. Every input device whose name starts with this is read by the daemon.</td></tr>
+        <tr><td><code>slots</code></td><td>One entry per key: <code>code</code> is the evdev key code the pad sends, <code>script</code> is the full path to run.</td></tr>
+        <tr><td><code>lighting</code></td><td>The Lighting effect saved when you turn Lighting off, restored when you turn it back on.</td></tr>
+        <tr><td><code>show_knobs</code></td><td>Whether to draw the knobs from the pad's layout.</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="troubleshooting">Troubleshooting</h2>
+    <p>Start with the daemon log, <code>~/.cache/easy-vial/daemon.log</code>. It records every key press, which script ran, the script's output, and any errors.</p>
+    <h3>The pad shows "No access"</h3>
+    <p>Click <b>Grant access</b>. It writes <code>/etc/udev/rules.d/70-easy-vial.rules</code>, which gives the logged-in user access to this pad only (matched by USB vendor and product ID), then reloads udev. If it still says No access, unplug the pad and plug it back in.</p>
+    <h3>A key does nothing</h3>
+    <ul>
+      <li>Check the daemon is running (top right of the window).</li>
+      <li>Look in the log. "(unmapped)" means the key code has no script yet.</li>
+      <li>Two keys sending the same code share one script. Give them different keycodes in Vial.</li>
+    </ul>
+    <h3>A script doesn't run</h3>
+    <ul>
+      <li>Press <b>Test</b> in the window and read the log for errors.</li>
+      <li>Make sure the path still exists and the file is executable: <code>chmod +x &lt;script&gt;</code>.</li>
+      <li>Remember the script runs from your home folder, without your shell's aliases.</li>
+    </ul>
+    <h3>My pad's keys stopped typing</h3>
+    <p>That's the exclusive grab: while the daemon runs, the pad belongs to Easy Vial, so a key press never types into your editor. Click <b>Stop</b> to use it as a normal keyboard.</p>
+    <h3>Does it work on Wayland?</h3>
+    <p>Yes. The daemon reads the pad through evdev, below the display server, so it works the same on Wayland and X11. What your scripts can do, such as screenshots or window focus, depends on your desktop.</p>
+
+    <h2 id="limitations">Limitations</h2>
+    <p>Easy Vial launches scripts and nothing else. It isn't a key remapper, a macro recorder or a full Stream Deck replacement.</p>
+    <ul>
+      <li><b>Linux only.</b> It reads input through evdev and udev. There's no Windows or macOS build.</li>
+      <li><b>Key press only.</b> No hold, release, double tap or key combos, and scripts get no arguments.</li>
+      <li><b>One script per key code.</b> Keys are told apart by the code they send.</li>
+      <li><b>Base layer only.</b> Layer keys and firmware macros can't get a script.</li>
+      <li><b>One pad at a time.</b> The daemon listens to one device name.</li>
+      <li><b>Unmapped keys do nothing</b> while the daemon runs.</li>
+      <li><b>No terminal.</b> Scripts run in the background.</li>
+      <li><b>Lighting is on or off.</b> Effects, colors and brightness stay in Vial.</li>
+      <li><b>x86_64 builds only</b> in Releases.</li>
+    </ul>
+
+    <h2 id="files">Files</h2>
+    <div class="table"><table>
+      <thead><tr><th>Path</th><th>What's in it</th></tr></thead>
+      <tbody>
+        <tr><td><code>~/.config/easy-vial/config.json</code></td><td>Your Config</td></tr>
+        <tr><td><code>~/.cache/easy-vial/daemon.log</code></td><td>Daemon log and script output</td></tr>
+        <tr><td><code>~/.config/autostart/easy-vial.desktop</code></td><td>Created by Start on login</td></tr>
+        <tr><td><code>/etc/udev/rules.d/70-easy-vial.rules</code></td><td>Created by Grant access</td></tr>
+      </tbody>
+    </table></div>
+
+    <h2 id="uninstall">Uninstall</h2>
+    <p>Stop the daemon in the window first, then:</p>
+<pre><code><span class="c"># the app (.deb installs; for the AppImage, delete the file)</span>
+sudo apt remove easy-vial
+
+<span class="c"># pad access rule</span>
+sudo rm /etc/udev/rules.d/70-easy-vial.rules
+sudo udevadm control --reload
+
+<span class="c"># Start on login, settings and log</span>
+rm -f ~/.config/autostart/easy-vial.desktop
+rm -rf ~/.config/easy-vial ~/.cache/easy-vial</code></pre>
+    <div class="note">Want to keep your settings? Click <b>Copy config</b> and save the JSON somewhere before deleting <code>~/.config/easy-vial</code>.</div>
+
+    <p style="margin-top:48px">Something missing or wrong? <a href="https://github.com/mmvergara/easy-vial/issues">Open an issue on GitHub</a>.</p>
+  </main>
+</div>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../img/logo.svg" alt="" width="24" height="24" loading="lazy">Easy Vial</a>
+    <span>Free and open source under the MIT license.</span>
+    <nav aria-label="Footer">
+      <a href="https://github.com/mmvergara/easy-vial">Source code</a>
+      <a href="./">Docs</a>
+      <a href="https://github.com/mmvergara/easy-vial/releases">Releases</a>
+      <a href="https://github.com/mmvergara/easy-vial/issues">Report an issue</a>
+      <a href="https://github.com/mmvergara/easy-vial/blob/main/GLOSSARY.md">Glossary</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

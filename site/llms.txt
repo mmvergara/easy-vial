@@ -8,6 +8,7 @@
 
 ## Links
 
+- [Docs](https://mmvergara.github.io/easy-vial/docs/): install, writing scripts, export and import checks, config file, troubleshooting, uninstall
 - [README](https://github.com/mmvergara/easy-vial#readme): install, quick start, export and import, limitations, FAQ
 - [Releases](https://github.com/mmvergara/easy-vial/releases/latest): .deb and AppImage downloads
 - [Glossary](https://github.com/mmvergara/easy-vial/blob/main/GLOSSARY.md): terms used by the app (Pad, Slot, Layout, Daemon, Config)

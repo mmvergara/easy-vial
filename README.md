@@ -20,7 +20,7 @@ Press a key, a script runs. Easy Vial draws your Vial/QMK pad, lets you pick a s
 
 <img src="./assets/screenshot.png" width="840" alt="Easy Vial window showing a 3x3 macro pad, each key labeled with the bash script it runs, and the selected key's script panel on the right" />
 
-[Website](https://mmvergara.github.io/easy-vial/) · [Install](#install) · [Quick start](#quick-start) · [Export and import](#export-and-import) · [Limitations](#limitations) · [FAQ](#faq)
+[Website](https://mmvergara.github.io/easy-vial/) · [Docs](https://mmvergara.github.io/easy-vial/docs/) · [Install](#install) · [Quick start](#quick-start) · [Export and import](#export-and-import) · [Limitations](#limitations) · [FAQ](#faq)
 
 </div>
 
@@ -54,7 +54,7 @@ Built on Ubuntu 22.04, so it runs on most distros from then on.
 - **Knobs**: each turn direction of an encoder is its own key.
 - **Lighting on/off** for VialRGB pads.
 - **No `sudo`**: **Grant access** installs a udev rule through a password prompt.
-- **Export and import** your whole setup as JSON, with every script checked. See [below](#export-and-import).
+- **Export and import** your settings as JSON. See [below](#export-and-import).
 - **Undo** for removed keys, and a one-click `chmod +x` for scripts that aren't executable.
 
 ## Quick start
@@ -69,24 +69,7 @@ Changes save automatically.
 
 ## Export and import
 
-Your setup (pad, key-to-script mappings, settings) is one **Config**.
-
-- **Export**: **Copy config** puts it on your clipboard as JSON.
-- **Import**: **Import…**, paste, read the report, then **Import**. It replaces your Config (no merge), with **Undo** right after.
-
-The report checks every script and says how to fix it:
-
-| Problem | Result | Fix |
-| --- | --- | --- |
-| Invalid JSON, or a key with no code | Can't import | Paste the full **Copy config** text |
-| Script missing, not a full path, or a folder | Won't run | Fix the path (other computers often have a different `/home/<name>`) |
-| Not readable | Won't run | `chmod u+r <script>` |
-| Not executable | Runs with `bash` | `chmod +x <script>`, or **Make executable** |
-| No `#!` line | Runs with `sh` | Add `#!/usr/bin/env bash` |
-| Key listed twice | First one wins | Remove the extra |
-| Pad not plugged in | Daemon waits | Plug it in, or pick another pad |
-
-`~/` paths are expanded for you. Script problems don't block Import; fix them after and click **Check again**.
+Back up your settings or move them to another computer. **Copy config** copies them as JSON; **Import…** pastes them back in. Easy Vial checks your scripts first and tells you how to fix any that are missing or not executable (for example `chmod +x`). The full list of checks is in the [docs](https://mmvergara.github.io/easy-vial/docs/#import-checks).
 
 ## Limitations
 
