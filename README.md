@@ -20,7 +20,7 @@ Press a key, a script runs. Easy Vial draws your Vial/QMK pad, lets you pick a s
 
 <img src="./assets/screenshot.png" width="840" alt="Easy Vial window showing a 3x3 macro pad, each key labeled with the bash script it runs, and the selected key's script panel on the right" />
 
-[Website](https://mmvergara.github.io/easy-vial/) · [Docs](https://mmvergara.github.io/easy-vial/docs/) · [Install](#install) · [Quick start](#quick-start) · [Export and import](#export-and-import) · [Limitations](#limitations) · [FAQ](#faq)
+[Website](https://mmvergara.github.io/easy-vial/) · [Docs](https://mmvergara.github.io/easy-vial/docs/) · [Install](#install) · [Export and import](#export-and-import) · [Limitations](#limitations) · [FAQ](#faq)
 
 </div>
 
@@ -38,7 +38,15 @@ sudo apt install ./easy-vial_*_amd64.deb
 chmod +x easy-vial_*_amd64.AppImage && ./easy-vial_*_amd64.AppImage
 ```
 
-Built on Ubuntu 22.04, so it runs on most distros from then on.
+Built on Ubuntu 22.04, so it runs on most distros from then on. Then:
+
+1. Plug in your pad, open Easy Vial, and pick it from the device list.
+2. Click **Grant access** if it says "No access".
+3. Pick a key (click it, or press it with **Find a key by pressing it**).
+4. **Choose script**, then **Test**.
+5. **Start** the daemon and turn on **Start on login**.
+
+Changes save automatically.
 
 ## Why
 
@@ -56,16 +64,6 @@ Built on Ubuntu 22.04, so it runs on most distros from then on.
 - **No `sudo`**: **Grant access** installs a udev rule through a password prompt.
 - **Export and import** your settings as JSON. See [below](#export-and-import).
 - **Undo** for removed keys, and a one-click `chmod +x` for scripts that aren't executable.
-
-## Quick start
-
-1. Plug in your pad, open Easy Vial and pick it from the device list.
-2. Click **Grant access** if it says "No access".
-3. Pick a key (click it, or press it with **Find a key by pressing it**).
-4. **Choose script**, then **Test**.
-5. **Start** the daemon and turn on **Start on login**.
-
-Changes save automatically.
 
 ## Export and import
 
